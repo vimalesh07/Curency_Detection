@@ -33,10 +33,43 @@ SPEAKABLE_LABELS = {
     "inr_500_note": "500 rupee note",
 }
 
+RAW_MODEL_LABEL_MAP = {
+    "1": "inr_1_coin",
+    "2": "inr_2_coin",
+    "5": "inr_5_coin",
+    "10": "inr_10_note",
+    "20": "inr_20_note",
+    "50": "inr_50_note",
+    "100": "inr_100_note",
+    "200": "inr_200_note",
+    "500": "inr_500_note",
+    "2000": "inr_2000_note",
+}
+
+SPEAKABLE_LABELS["inr_2000_note"] = "2000 rupee note"
+
+
+def normalize_model_label(label: str | None) -> str | None:
+    """Normalize raw model class names into project labels and drop invalid classes."""
+    if label is None:
+        return None
+
+    normalized = str(label).strip()
+    if not normalized:
+        return None
+
+    if normalized.lower() in {"none", "background", "null", "unknown"}:
+        return None
+
+    return RAW_MODEL_LABEL_MAP.get(normalized, normalized)
+
 
 def to_spoken_label(label: str) -> str:
     """Convert a model class name into a user-friendly spoken phrase."""
-    return SPEAKABLE_LABELS.get(label, label.replace("_", " "))
+    normalized = normalize_model_label(label)
+    if normalized is None:
+        return "unknown currency"
+    return SPEAKABLE_LABELS.get(normalized, normalized.replace("_", " "))
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,10 +81,14 @@ class CurrencyLabelInfo:
 
 def parse_label_info(label: str) -> CurrencyLabelInfo:
     """Extract denomination and type from a class label like inr_100_note."""
-    value_match = re.search(r"(\d+)", label)
-    kind = "note" if "note" in label else "coin" if "coin" in label else "currency"
+    normalized = normalize_model_label(label)
+    if normalized is None:
+        return CurrencyLabelInfo(label="unknown", value=None, kind="currency")
+
+    value_match = re.search(r"(\d+)", normalized)
+    kind = "note" if "note" in normalized else "coin" if "coin" in normalized else "currency"
     value = int(value_match.group(1)) if value_match else None
-    return CurrencyLabelInfo(label=label, value=value, kind=kind)
+    return CurrencyLabelInfo(label=normalized, value=value, kind=kind)
 
 
 def rupee_value_for_label(label: str) -> int:

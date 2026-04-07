@@ -65,6 +65,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--smoothing-window", type=int, default=12, help="Frames to use for temporal consensus.")
     parser.add_argument("--stable-ratio", type=float, default=0.5, help="Fraction of history required to validate a class.")
     parser.add_argument("--min-confidence-sum", type=float, default=1.2, help="Minimum accumulated confidence across the window.")
+    parser.add_argument("--freeze-seconds", type=float, default=2.5, help="Seconds to freeze the frame after a detection is announced.")
+    parser.add_argument("--no-freeze", action="store_true", help="Disable freeze-frame behavior after a confirmed detection.")
+    parser.add_argument("--full-pipeline", action="store_true", help="Use the heavier verification pipeline instead of the faster real-time mode.")
+    parser.add_argument("--no-note-recheck", action="store_true", help="Disable the high-resolution second-pass note recheck.")
+    parser.add_argument("--instant-confidence", type=float, default=0.78, help="Announce immediately when a detection reaches this confidence.")
+    parser.add_argument("--no-rectangle-focus", action="store_true", help="Disable rectangle-first note focus before prediction.")
     parser.add_argument("--list-engines", action="store_true", help="Print supported engines and exit.")
     return parser.parse_args()
 
@@ -75,11 +81,15 @@ def apply_profile_defaults(args: argparse.Namespace) -> argparse.Namespace:
         args.max_fps = 10.0 if args.max_fps == 12.0 else args.max_fps
         args.width = 960 if args.width == 1280 else args.width
         args.height = 544 if args.height == 720 else args.height
+        args.smoothing_window = 8 if args.smoothing_window == 12 else args.smoothing_window
+        args.stable_ratio = 0.4 if args.stable_ratio == 0.5 else args.stable_ratio
     elif args.profile == "pi-lite":
         args.imgsz = 512 if args.imgsz == 640 else args.imgsz
         args.max_fps = 8.0 if args.max_fps == 12.0 else args.max_fps
         args.width = 854 if args.width == 1280 else args.width
         args.height = 480 if args.height == 720 else args.height
+        args.smoothing_window = 3 if args.smoothing_window == 12 else args.smoothing_window
+        args.stable_ratio = 0.30 if args.stable_ratio == 0.5 else args.stable_ratio
     return args
 
 
@@ -111,6 +121,12 @@ def main() -> None:
         smoothing_window=args.smoothing_window,
         stable_ratio=args.stable_ratio,
         min_confidence_sum=args.min_confidence_sum,
+        freeze_on_detection=not args.no_freeze,
+        freeze_seconds=args.freeze_seconds,
+        lightweight_mode=not args.full_pipeline,
+        note_recheck=not args.no_note_recheck,
+        instant_confidence=args.instant_confidence,
+        rectangle_focus=not args.no_rectangle_focus,
     )
     CurrencyCameraAssistant(config).run()
 

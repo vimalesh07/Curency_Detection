@@ -16,7 +16,7 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from currency_detection.labels import rupee_value_for_label, to_spoken_label
+from currency_detection.labels import normalize_model_label, rupee_value_for_label, to_spoken_label
 
 
 DEFAULT_WEIGHTS = "last.pt" if (ROOT_DIR / "last.pt").exists() else "yolo11n.pt"
@@ -43,7 +43,9 @@ def predict_image(image: np.ndarray, weights: str, conf: float, imgsz: int) -> t
     boxes = getattr(result, "boxes", None)
     if boxes is not None and len(boxes) > 0:
         for class_id, score in zip(boxes.cls.tolist(), boxes.conf.tolist()):
-            label = result.names[int(class_id)]
+            label = normalize_model_label(result.names[int(class_id)])
+            if label is None:
+                continue
             summary_parts.append(f"{to_spoken_label(label)} ({float(score):.2f})")
             total_value += rupee_value_for_label(label)
 

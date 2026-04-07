@@ -31,3 +31,10 @@ class CameraConfig:
     smoothing_window: int = 12
     stable_ratio: float = 0.5
     min_confidence_sum: float = 1.2
+    freeze_on_detection: bool = True
+    freeze_seconds: float = 2.5
+    lightweight_mode: bool = True
+    note_recheck: bool = True
+    note_recheck_conf: float = 0.35
+    instant_confidence: float = 0.78
+    rectangle_focus: bool = True
